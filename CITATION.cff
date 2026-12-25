@@ -5,9 +5,9 @@ type: software
 authors:
   - family-names: Merilehto
     given-names: Juhani
-    affiliation: Oulu University of Applied Sciences; University of Turku
+    affiliation: "University of Turku, Faculty of Technology; University of Vaasa, School of Management"
   - family-names: Oja
     given-names: Samuli
-    affiliation: Jamk University of Applied Sciences
+    affiliation: "Jamk University of Applied Sciences, School of Health and Social Studies, Likes"
 date-released: "2026-12-25"
 license: MIT
