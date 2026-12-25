@@ -1,0 +1,162 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage[round]{natbib}
+\usepackage[colorlinks,allcolors=blue]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\input{tables/numbers.tex}
+% Marks a source known so far only from its abstract or bibliographic record. Delete the mark once the source has been read in full.
+\newcommand{\nf}{\textsuperscript{\dag}}
+
+\title{The Lifters We Never See Again: Dropout and the\\Measured Progress of Competitive Powerlifters}
+\author{Juhani Merilehto\\[2pt]
+\small Oulu University of Applied Sciences, Smart Automation and Robotics\\
+\small University of Turku, Faculty of Technology
+\and Samuli Oja\\[2pt]\small Jamk University of Applied Sciences}
+\date{Technical report, exploratory stage. Draft of 25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Studies of how strength develops usually follow athletes who keep competing. In the OpenPowerlifting archive only \SeenPct\% of raw full-meet results are followed by another one 9 to 18 months later. We ask how much the missing lifters could change the measured rate of progress, using \NMeets{} lifter-years from a random 30\% of lifters and keeping the rest locked for a preregistered confirmation. Lifters who came back improved their total by \Usual\% a year. If missing lifters would have changed like returners with the same record, the figure for everyone is \Same\%. If they fall as far short of their record as lifters who came back late, it is \Like\%. Simulations with a known answer show when to believe such corrections. When the record explains who returns, they are unbiased, and TabICLv2, a tabular foundation model, is the most precise. When hidden slumps also drive absence, every method is wrong. The standard correction then has twice the error of making none, and the check based on late returners finds only about half of the hidden shortfall. The two corrected values are therefore scenarios and not bounds.
+\end{abstract}
+
+\section{Introduction}
+Progress in strength sports is measured on people who stay. A lifter who stops after a poor year leaves no later result, and neither does one who stops for reasons that have nothing to do with lifting. Whether this distorts estimates of progress and ageing depends on what the missing results would have been, which the data do not show \citep{rubin1976}\nf.\footnote{A dagger (\nf) marks a source consulted so far only through its abstract or bibliographic record.}
+
+The question has come up in several sports. \citet{nguyen2023} simulate baseball careers and find that performance-based dropout makes older players look better than they are, while random retirement does little harm. \citet{thornton2026}, in a preprint on Boston Marathon runners, report that slower and older runners are less likely to return, and that comparisons across runners understate individual decline. For powerlifting, \citet{latella2023} model 46\,066 results from 9\,259 IPF lifters with at least three competitions. They check whether lifters' baselines and slopes are related to how long they competed, find essentially no relation on the scale of their model, and conclude that their growth curves are free of survivorship bias.
+
+That check compares lifters who competed at least three times. It cannot speak for those who disappeared sooner, and a correlation among observed lifters does not reveal what the unobserved changes would have been. We take a different route and ask three questions:
+\begin{enumerate}
+\item How far does the average yearly change move under two explicit assumptions about missing lifters?
+\item Can these corrections recover a known truth, and when do they fail?
+\item Does a tabular foundation model, TabICLv2 \citep{qu2026}\nf, do this better than standard models?
+\end{enumerate}
+
+\paragraph{Status of the evidence.} All results come from an exploration sample. They were produced before registration and will inform the confirmatory plan. Nothing here has been tested on the locked 70\% of lifters, and no result from 15 March 2020 or later was used, so the pandemic does not affect the outcome.
+
+\section{Data}
+OpenPowerlifting collects published meet results and places them in the public domain \citep{openpowerlifting}. We use the export of 19 December 2026 and keep raw full meets (squat, bench press and deadlift) with a positive total and body weight. A fixed hash of the lifter's name assigns 30\% of lifters to exploration.
+
+The unit is one \emph{index meet} per lifter and calendar year: the last raw full meet of that year, from January 2012 to 14 September 2018, for lifters with a recorded age. A lifter is \emph{seen} if another raw full meet follows 9 to 18 months later; if there are several, we take the one closest to a year. The outcome is the annualised change in total, $100\,\Delta\log(\text{total})/\Delta t$, limited to $\pm40$ and read as \% a year. This gives \NMeets{} index meets from 29\,529 lifters.
+
+Seventeen covariates describe the record at the index meet: sex, age, body weight, year, years since debut, earlier meets, days since the last one, meets that year, log total, total relative to body weight and sex, the last change and whether there was one, share of attempts made, placing, and whether the meet was drug-tested, IPF-affiliated or in the USA.
+
+\section{Methods}
+\subsection{Same-record correction}
+Let $X$ be the record, $S=1$ if the lifter is seen, and $Y$ the change, known only if $S=1$. If absence is unrelated to $Y$ among lifters with the same record, the average change of everyone can be estimated with the doubly robust form \citep{bang2005}\nf
+\begin{equation}
+\hat\theta_{\text{same}}=\frac1n\sum_{i=1}^{n}\left[\hat m(X_i)+\frac{S_i}{\hat p(X_i)}\bigl(Y_i-\hat m(X_i)\bigr)\right],
+\label{eq:dr}
+\end{equation}
+where $\hat p$ is the estimated chance of being seen, limited to 0.02--0.98, and $\hat m$ the expected change. Both are fitted on one half of the lifters and applied to the other, with all rows of a lifter in the same half, following the cross-fitting idea of \citet{chernozhukov2018}\nf. Intervals are clustered by lifter.
+
+We compare three pairs of models for $\hat p$ and $\hat m$: regularised logistic and ridge regression on splines, gradient boosted trees, and TabICLv2 with default settings.
+
+\subsection{Late-returner correction}
+Some lifters miss the 9--18 month window but compete again 18 to 36 months after the index meet. For index meets up to 14 March 2017 there are \NLate{} of them. We compare them with \NBoth{} lifters who were seen in the window and also competed 18 to 36 months after the index meet. With both the later yearly change and the indicator of a missed window residualised on the record and the time span (boosting, five folds), the slope between the residuals, $\hat\gamma$, is the \emph{late shortfall}: how much worse the late returners did than their record suggests. Applying it to every missing lifter gives
+\begin{equation}
+\hat\theta_{\text{late}}=\hat\theta_{\text{same}}+\hat\gamma\,(1-\bar S).
+\label{eq:late}
+\end{equation}
+
+\subsection{Simulations with a known answer}
+Each dataset draws real records and attaches made-up changes, an expected value plus normal noise with a standard deviation of 8 points, and made-up absence. In the world \emph{record explains absence}, returning depends only on the record. In the world \emph{hidden slumps}, lifters about to do worse than their record suggests are also less likely to return, and less likely to return late. The dependence is strong enough that the hidden part of the change is about 3.4 points a year worse among the missing than among returners. We run \Reps{} repetitions per world, with 4\,000 lifters for the comparison of models and 12\,000 for the late-returner check.
+
+\section{Results}
+\subsection{Real lifters: two assumptions, two answers}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/unseen_lifters.png}
+\caption{\textbf{What is assumed about missing lifters matters, and the data alone cannot settle it.} Left: average yearly change in total by age under three treatments of missing lifters, with 95\% intervals (exploration sample). Right: error of the same three treatments in simulations where the truth is known. Marks are means and bars span the middle 95\% of \Reps{} repetitions.}
+\label{fig:main}
+\end{figure}
+
+Lifters who came back improved by \Usual\% a year (95\% interval \UsualCi). The same-record correction raises this to \Same\% (\SameCi), a difference of \DiffSame{} points (\DiffSameCi). Returners are thus lifters whose records predicted slower progress than the records of those who left. All three models agree closely (Table~\ref{tab:methods}).
+
+Late returners point the other way. They fell short of their record by 1.8 points a year (1.5 to 2.1). Applied to all missing lifters, this gives \Like\% (\LikeCi), which is no longer distinguishable from the uncorrected figure (difference \DiffLate, \DiffLateCi). The pattern holds in every age group (Table~\ref{tab:real}, Figure~\ref{fig:main}).
+
+\begin{table}[t]
+\centering
+\caption{Average yearly change in total (\%), with 95\% intervals. Meets are index meets; seen is the share followed by another meet after 9 to 18 months (\%). Corrections use gradient boosting.}
+\label{tab:real}
+\small
+\begin{tabular}{@{}llrrlll@{}}
+\toprule
+Lifters & Age & Meets & Seen & Returners only & Same record & Late returners\\
+\midrule
+\input{tables/real.tex}
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Three models on the real exploration sample. Log loss (lower is better) and area under the curve (AUC, higher is better) refer to predicting who returns. The error of the predicted change is a root mean squared error in \% a year.}
+\label{tab:methods}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Model & Log loss & AUC & Error of change & Same-record estimate\\
+\midrule
+\input{tables/methods.tex}
+\end{tabular}
+\end{table}
+
+\subsection{Simulations: right for one reason, wrong for the other}
+If the record explains absence, looking only at returners is off by \BiasRecUsual{} points a year, and every correction removes the bias (Table~\ref{tab:sim}). TabICLv2 is the most precise of the three models, with a root mean squared error of \RmseRecTab{} against \RmseRecBoost{} for boosting and \RmseRecStd{} for splines.
+
+\begin{table}[t]
+\centering
+\caption{Simulations: bias, root mean squared error (RMSE) and median interval width in \% a year; coverage (Cov.) is the share of 95\% intervals that contain the truth (\%). The late-returner rows use 12\,000 lifters per dataset and the others 4\,000, so their widths are not comparable.}
+\label{tab:sim}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{All lifters} & \multicolumn{3}{c}{Aged 35 and over}\\
+\cmidrule(lr){3-6}\cmidrule(l){7-9}
+World & Estimate & Bias & RMSE & Cov. & Width & Bias & RMSE & Cov.\\
+\midrule
+\input{tables/simulation.tex}
+\end{tabular}
+\end{table}
+
+If hidden slumps drive absence, nothing works. Returners overstate the average by \BiasSlumpUsual{} points. The same-record correction moves the estimate further from the truth, to \BiasSlumpStd--\BiasSlumpBoost{} points depending on the model, because it assumes away the very problem. The late-returner correction ends up at \BiasSlumpRLike. It detects a shortfall, but only \emph{about half} of the planted one: on average it is \BiasSlumpRLate{} points too small in size against a true value of \TruthSlumpRLate. Late returners are themselves a selected group, since those with the worst slumps do not come back late either.
+
+In this world both corrected answers lie above the truth. They cannot be presented as the two ends of a range that contains it.
+
+\subsection{Good in simulation, not on the real records}
+TabICLv2 wins the simulation in which corrections work, yet on real lifters it is the worst of the three at predicting who returns, with a log loss of 0.677 against 0.594 for boosting (Table~\ref{tab:methods}). It is marginally the best at predicting the change. We do not know the reason. One difference is that made-up absence follows a smooth function of the record, and real absence need not. For this estimator the weakness did little harm, since the three same-record estimates lie within 0.1 points of each other.
+
+\section{Discussion}
+Whether powerlifters progress by about 5.4 or 6.6\% a year depends on an assumption about people who left no result. The data do contain a warning: late returners did worse than their records predicted, which is what hidden slumps would produce. The simulation adds that such a check is likely to understate the problem.
+
+This is a different conclusion from that of \citet{latella2023}, who found no sign of survivorship bias. The two are compatible. Their check asks whether, among repeat competitors, better lifters stay longer. Ours asks what the change of lifters who left would have been. The first can come out clean while the second remains open.
+
+For work on ageing and strength, our reading is practical. Report how many lifters were followed up. Show the result under at least one assumption that is unfavourable to the conclusion. Do not treat a flexible model as a remedy: a better model for $\hat p$ and $\hat m$ improves precision, but does nothing about slumps that the record does not contain.
+
+\subsection*{Limitations}
+\begin{itemize}
+\item The results are exploratory and unregistered.
+\item Lifters are matched by name. OpenPowerlifting separates known namesakes, but a change of name looks like dropout.
+\item A lifter counts as missing if the next raw full meet falls outside the window. Some moved to equipped lifting or single-lift meets and did not stop.
+\item Totals reflect competition strategy and body weight as well as strength.
+\item The late shortfall assumes a constant effect across lifters and stands in for people who never returned.
+\item The strength of the hidden slumps in the simulation was our choice. Its size in reality is unknown.
+\end{itemize}
+
+\section{Reproducibility and ethics}
+The repository contains the code, the result files behind every number and a script that writes this report's tables from them. Every result that was computed on two machines agrees to within rounding error, except those of TabICLv2. Its estimates differed by up to 0.17 points and interval ends by up to 0.32 points between a CPU and a GPU, over 8 repetitions. Final computations ran on one NVIDIA RTX~4070 with PyTorch 2.16.0 and \texttt{tabicl} 2.2.1.
+
+The archive holds public competition results under lifters' names. Names were used only to link one lifter's results across meets and to split the sample, and were then replaced by codes. Results are reported for groups, and no person-level data are redistributed. The research is non-commercial. Analysis code and text were drafted with the assistance of an AI system (Claude, Anthropic); the authors are responsible for the content.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

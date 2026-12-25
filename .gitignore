@@ -1,0 +1,14 @@
+data/*.parquet
+data/*.csv
+data/*.zip
+results_quick/
+results_new/
+__pycache__/
+*.aux
+*.log
+*.out
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+src/output*/

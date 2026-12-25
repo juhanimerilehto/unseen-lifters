@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: Please cite this report if you use the code or results.
+title: "The Lifters We Never See Again: Dropout and the Measured Progress of Competitive Powerlifters"
+type: software
+authors:
+  - family-names: Merilehto
+    given-names: Juhani
+    affiliation: Oulu University of Applied Sciences; University of Turku
+  - family-names: Oja
+    given-names: Samuli
+    affiliation: Jamk University of Applied Sciences
+date-released: "2026-12-25"
+license: MIT

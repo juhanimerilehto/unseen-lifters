@@ -1,0 +1,17 @@
+name: unseen-lifters
+channels: [conda-forge]
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      # GPU build of PyTorch; PyPI's Windows build is CPU-only.
+      - --extra-index-url https://download.pytorch.org/whl/cu132
+      - torch==2.16.0+cu132
+      - numpy==2.5.3
+      - pandas==3.0.5
+      - pyarrow==27.0.0
+      - duckdb==2.0.1
+      - scipy==1.18.1
+      - scikit-learn==1.9.1
+      - matplotlib==3.11.2
+      - tabicl==2.2.1
