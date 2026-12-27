@@ -9,5 +9,6 @@ authors:
   - family-names: Oja
     given-names: Samuli
     affiliation: "Jamk University of Applied Sciences, School of Health and Social Studies, Likes"
-date-released: "2026-12-25"
+version: "1.0.0"
+repository-code: "https://github.com/juhanimerilehto/unseen-lifters"
 license: MIT

@@ -1,0 +1,12 @@
+{
+ "sample": "exploration",
+ "registration": null,
+ "verdicts": {
+  "2012 to 2018": {
+   "H1": "supported: the same-record assumption fails",
+   "H2": "supported: the raised average does not survive the check",
+   "direction": "the data cannot tell which way dropout distorts the average",
+   "H3": "supported"
+  }
+ }
+}

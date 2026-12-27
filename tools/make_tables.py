@@ -59,3 +59,23 @@ for w, k in (("record explains it", "Rec"), ("hidden slump", "Slump")):
         x = q.loc[(w, "all", m)]; v[f"Bias{k}{j}"], v[f"Cov{k}{j}"], v[f"Truth{k}{j}"] = num(x["bias"], 2), f"{100 * x['cov']:.0f}", num(x["truth"], 2)
 (T / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{x}}}\n" for k, x in v.items()))
 print("\n".join(f"{k}: {x}" for k, x in v.items()))
+
+
+# the rehearsal of the registered analysis (src/confirm.py --rehearsal), run on the exploration sample
+q = pd.read_csv(R / "confirm_rehearsal.csv")
+
+
+def plan(name, quantity, d=1, f=1, share=0.3, **where):
+    """Estimate, interval, and the half-width expected in the locked sample, which is (1 - share) / share times as large."""
+    w = q[q.quantity == quantity]
+    for k, x in where.items(): w = w[w[k] == x]
+    w = w.iloc[0]; half = f * (w.hi - w.lo) / 2 * np.sqrt(share / (1 - share))
+    p[name], p[name + "Ci"], p[name + "Half"], p[name + "Power"] = num(f * w.estimate, d), f"{num(f * w.lo, d)} to {num(f * w.hi, d)}", num(half, d), num(half * 2.8 / 1.96, d)
+
+
+p = {}
+plan("PlanLate", "H1 shortfall of late returners", 1, age="all ages"); plan("PlanDiff", "H2 late-returner answer minus usual", 1, age="all ages"); plan("PlanLoss", "H3 log loss, TabICLv2 minus boosting", 3)
+o = pd.read_csv(R / "row_order.csv"); w = o[o.order != "sorted by lifter"]
+p |= {"OrderLo": num(w.log_loss.min(), 3), "OrderHi": num(w.log_loss.max(), 3), "ChanceLo": num(100 * o.mean_chance.min(), 0), "ChanceHi": num(100 * o.mean_chance.max(), 0),
+      "EstLo": num(o.same_record.min(), 2), "EstHi": num(o.same_record.max(), 2)}
+with open(T / "numbers.tex", "a") as h: h.write("".join(f"\\newcommand{{\\{k}}}{{{x}}}\n" for k, x in p.items()))

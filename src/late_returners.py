@@ -13,14 +13,15 @@ import pandas as pd
 import ul_common as u
 
 
-def later_meet(d, parquet, last="2017-03-14"):
-    """First raw full meet 18 to 36 months after index meets up to 14 March 2017, so nothing after 14 March 2020."""
+def later_meet(d, parquet, last="2017-03-14", stop="2020-03-15"):
+    """First raw full meet 18 to 36 months after index meets up to 14 March 2017, so nothing after 14 March 2020.
+    last and stop move that limit for the later replication."""
     k = d[d.Date <= last]
     con = duckdb.connect()
     con.register("k", k[["Name", "Date"]].assign(row=k.index))
     f = con.sql(f"""select k.row, m.Date ldate, max(m.TotalKg) ltotal from k join '{parquet}' m on m.Name=k.Name
         where m.Event='SBD' and m.Equipment='Raw' and m.TotalKg>0 and m.BodyweightKg>0 and m.Sex in ('M','F')
-          and m.Date > k.Date + interval 18 month and m.Date <= k.Date + interval 36 month and m.Date < date '2020-03-15'
+          and m.Date > k.Date + interval 18 month and m.Date <= k.Date + interval 36 month and m.Date < date '{stop}'
         group by k.row, m.Date
         qualify row_number() over (partition by k.row order by m.Date) = 1""").df().set_index("row").sort_index()
     e = k.join(f, how="inner")

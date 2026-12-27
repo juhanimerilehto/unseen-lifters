@@ -22,7 +22,7 @@
 \and Samuli Oja\\[2pt]
 \small Jamk University of Applied Sciences,\\
 \small School of Health and Social Studies, Likes}
-\date{Technical report, exploratory stage. Draft of 25 December 2026}
+\date{Technical report, exploratory stage. Draft of 26 December 2026}
 
 \begin{document}
 \maketitle
@@ -135,7 +135,15 @@ If hidden slumps drive absence, nothing works. Returners overstate the average b
 In this world both corrected answers lie above the truth. They cannot be presented as the two ends of a range that contains it.
 
 \subsection{Good in simulation, not on the real records}
-TabICLv2 wins the simulation in which corrections work, yet on real lifters it is the worst of the three at predicting who returns, with a log loss of 0.677 against 0.594 for boosting (Table~\ref{tab:methods}). It is marginally the best at predicting the change. We do not know the reason. One difference is that made-up absence follows a smooth function of the record, and real absence need not. For this estimator the weakness did little harm, since the three same-record estimates lie within 0.1 points of each other.
+TabICLv2 wins the simulation in which corrections work, yet on real lifters it is the worst of the three at predicting who returns, with a log loss of 0.677 against 0.594 for boosting (Table~\ref{tab:methods}). It is marginally the best at predicting the change.
+
+Part of this weakness comes from something that should not matter: the order of the training rows. Table~\ref{tab:methods} uses rows sorted by lifter. We repeated the analysis with the same rows in other orders, five random ones and one by date. The log loss fell to \OrderLo--\OrderHi, and the average predicted chance of returning moved between \ChanceLo{} and \ChanceHi\%, against a true share of \SeenPct\%. In every order TabICLv2 remained worse than boosting. The error of the predicted change hardly moved, and the same-record estimate stayed within \EstLo--\EstHi. We have not traced the cause. Anyone who uses the model on data of this size should shuffle the rows and compare a few orders.
+
+\subsection{The planned confirmation}
+\label{sec:plan}
+The registered analysis will repeat the estimates of Table~\ref{tab:real} in the locked 70\% of lifters with gradient boosting. It makes two claims to test: that late returners fall short of their record (H1), and that the raised average does not survive once missing lifters are assumed to do the same (H2). H2 counts as supported only if the late-returner answer is less than 0.5 points above the usual one. A third hypothesis is about method: TabICLv2 predicts who returns less well than boosting, yet changes the same-record estimate by less than 0.3 points.
+
+In the locked sample we expect half-widths of about \PlanLateHalf{} points for the shortfall and \PlanDiffHalf{} points for the difference. A shortfall of \PlanLatePower{} points would be found with 80\% power. The same script then repeats the analysis for index meets from 2022 to June 2025 in the same locked lifters. We ran the complete script on the exploration sample, and also along the path that will open the locked sample, with exploration data in its place. Both reproduce the estimates of this report, apart from those of TabICLv2, which change slightly because the script shuffles its training rows. Without the link of a registration, the script refuses the locked data.
 
 \section{Discussion}
 Whether powerlifters progress by about 5.4 or 6.6\% a year depends on an assumption about people who left no result. The data do contain a warning: late returners did worse than their records predicted, which is what hidden slumps would produce. The simulation adds that such a check is likely to understate the problem.
